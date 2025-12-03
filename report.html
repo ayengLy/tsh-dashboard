@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duty Officer Report</title>
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f0f0f0; }
+    .container { background: #fff; padding: 20px; border-radius: 10px; }
+    label { font-weight: bold; display: block; margin-top: 15px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; }
+    button { margin-top: 20px; padding: 12px; width: 100%; font-size: 16px; background: #198754; color: white; border: none; border-radius: 8px; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h2>Duty Officer Report</h2>
+
+    <form id="reportForm">
+      <label>Location</label>
+      <input type="text" id="location" readonly>
+
+      <label>Category</label>
+      <select id="category">
+        <option>Housekeeping</option>
+        <option>Safety</option>
+        <option>Security</option>
+      </select>
+
+      <label>Status</label>
+      <select id="status">
+        <option>Normal</option>
+        <option>Issue</option>
+      </select>
+
+      <label>Picture</label>
+      <input type="file" id="image">
+
+      <label>Description</label>
+      <textarea id="description"></textarea>
+
+      <button type="submit">Submit Report</button>
+    </form>
+
+    <p id="msg"></p>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage.js"></script>
+
+  <script>
+    // ================================
+    // TODO: MASUKKAN FIREBASE CONFIG DI SINI
+    // ================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyAx1yFwwnRdiFmp0nGQGmpE7QobP44YYgo",
+  authDomain: "tsh-wilmar-duty-system.firebaseapp.com",
+  projectId: "tsh-wilmar-duty-system",
+  storageBucket: "tsh-wilmar-duty-system.firebasestorage.app",
+  messagingSenderId: "833366302388",
+  appId: "1:833366302388:web:f67a8c9856ada076eb81e1",
+  measurementId: "G-DQN0X1PG61"
+};
+    // Init Firebase  
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    // Auto detect location from ?location=Gate1
+    const urlParams = new URLSearchParams(window.location.search);
+    const loc = urlParams.get("location");
+    document.getElementById("location").value = loc || "Unknown";
+
+    // Submit handler
+    document.getElementById("reportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const category = document.getElementById("category").value;
+      const status = document.getElementById("status").value;
+      const description = document.getElementById("description").value;
+      const imageFile = document.getElementById("image").files[0];
+
+      let imageUrl = "";
+
+      // Upload picture
+      if (imageFile) {
+        const storageRef = storage.ref("reports/" + Date.now() + "_" + imageFile.name);
+        await storageRef.put(imageFile);
+        imageUrl = await storageRef.getDownloadURL();
+      }
+
+      // Save Firestore
+      await db.collection("reports").add({
+        location: loc,
+        category,
+        status,
+        description,
+        imageUrl,
+        timestamp: new Date()
+      });
+
+      document.getElementById("msg").innerHTML = "Report submitted successfully!";
+      document.getElementById("reportForm").reset();
+    });
+
+  </script>
+
+</body>
+</html>

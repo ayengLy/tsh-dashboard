@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Duty Officer Dashboard</title>
+
+  <style>
+    body { font-family: Arial; padding: 20px; background: #f8f9fa; }
+    h2 { margin-bottom: 20px; }
+
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+    th { background: #343a40; color: white; }
+
+    img.thumb { width: 60px; height: 60px; object-fit: cover; cursor: pointer; border-radius: 6px; }
+
+    .filters {
+      background: white;
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      display: flex;
+      gap: 15px;
+    }
+
+    select {
+      padding: 8px;
+      width: 180px;
+    }
+
+    /* Fullscreen image popup */
+    #popup {
+      display: none;
+      position: fixed;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.8);
+      justify-content: center;
+      align-items: center;
+    }
+    #popup img {
+      max-width: 90%;
+      max-height: 90%;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Duty Officer Monitoring Dashboard</h2>
+
+  <!-- FILTER SECTION -->
+  <div class="filters">
+    <select id="filterLocation">
+      <option value="">All Locations</option>
+    </select>
+
+    <select id="filterCategory">
+      <option value="">All Category</option>
+      <option>Housekeeping</option>
+      <option>Safety</option>
+      <option>Security</option>
+    </select>
+
+    <select id="filterStatus">
+      <option value="">All Status</option>
+      <option>Normal</option>
+      <option>Issue</option>
+    </select>
+  </div>
+
+  <!-- Table -->
+  <table>
+    <thead>
+      <tr>
+        <th>Date / Time</th>
+        <th>Location</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Picture</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody id="reportTable"></tbody>
+  </table>
+
+  <!-- Fullscreen Image Popup -->
+  <div id="popup" onclick="this.style.display='none'">
+    <img id="popupImg">
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore.js"></script>
+
+  <script>
+    // =================================
+    // TODO: MASUKKAN FIREBASE CONFIG DI SINI
+    // =================================
+    const firebaseConfig = {
+  	apiKey: "AIzaSyAx1yFwwnRdiFmp0nGQGmpE7QobP44YYgo",
+  	authDomain: "tsh-wilmar-duty-system.firebaseapp.com",
+ 	 projectId: "tsh-wilmar-duty-system",
+ 	 storageBucket: "tsh-wilmar-duty-system.firebasestorage.app",
+ 	 messagingSenderId: "833366302388",
+ 	 appId: "1:833366302388:web:f67a8c9856ada076eb81e1",
+ 	 measurementId: "G-DQN0X1PG61"
+	};
+
+    // Init Firebase
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const tableBody = document.getElementById("reportTable");
+
+    const filterLocation = document.getElementById("filterLocation");
+    const filterCategory = document.getElementById("filterCategory");
+    const filterStatus = document.getElementById("filterStatus");
+
+    // Load unique locations for filter dropdown
+    function loadLocations(snapshot) {
+      const locations = new Set();
+
+      snapshot.forEach(doc => {
+        locations.add(doc.data().location);
+      });
+
+      filterLocation.innerHTML = `<option value="">All Locations</option>`;
+      locations.forEach(loc => {
+        filterLocation.innerHTML += `<option>${loc}</option>`;
+      });
+    }
+
+    // Render table
+    function renderReports(snapshot) {
+      tableBody.innerHTML = "";
+
+      snapshot.forEach(doc => {
+        const data = doc.data();
+
+        // Apply filters
+        if (filterLocation.value && filterLocation.value !== data.location) return;
+        if (filterCategory.value && filterCategory.value !== data.category) return;
+        if (filterStatus.value && filterStatus.value !== data.status) return;
+
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${data.timestamp?.toDate().toLocaleString()}</td>
+          <td>${data.location}</td>
+          <td>${data.category}</td>
+          <td>${data.status}</td>
+          <td>${data.imageUrl ? `<img class="thumb" src="${data.imageUrl}" onclick="showImg('${data.imageUrl}')">` : "No image"}</td>
+          <td>${data.description}</td>
+        `;
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // Fullscreen image open
+    function showImg(url) {
+      document.getElementById("popupImg").src = url;
+      document.getElementById("popup").style.display = "flex";
+    }
+
+    // Listen to realtime Firestore data
+    db.collection("reports").orderBy("timestamp", "desc")
+      .onSnapshot((snapshot) => {
+        loadLocations(snapshot);
+        renderReports(snapshot);
+      });
+
+    // Re-render when filter changed
+    filterLocation.onchange = () => db.collection("reports").get().then(renderReports);
+    filterCategory.onchange = () => db.collection("reports").get().then(renderReports);
+    filterStatus.onchange = () => db.collection("reports").get().then(renderReports);
+
+  </script>
+
+</body>
+</html>
